@@ -34,7 +34,6 @@
                                 </span>
                             }
                             <i class="bi bi-chevron-down ms-auto dropdown-icon @(isDropdownOpen ? "rotated" : "")"></i>
-                            <span class="text-success-emphasis" @onclick='() => NavigationManager.NavigateTo("/plant-profiles/create")'>Don't have a suitable profile? Click here to create one.</span>
                         </div>
 
                         <InputNumber @bind-Value="newPlant.PlantProfileId" hidden />
@@ -59,6 +58,9 @@
                         }
                     </div>
                     <ValidationMessage For="@(() => newPlant.PlantProfileId)" class="text-danger mt-1 fw-bold" />
+                    <a class="profile-help text-success-emphasis" href="@($"/plant-profiles/create?gardenId={GardenId}")">
+                        Don't have a suitable profile? Click here to create one.
+                    </a>
                 </div>
 
                 <div class="mb-4">
@@ -90,9 +92,12 @@
                     </div>
                 </div>
 
-                <div class="mt-4 pt-2 text-center">
-                    <button type="submit" class="btn btn-success btn-lg w-100 rounded-pill fw-bold add-btn">
-                        <i class="bi bi-plus-circle me-2"></i> Zasadź roślinę
+                <div class="row mt-4 pt-2 text-center">
+                    <button type="submit" class="col btn btn-success btn-lg w-100 rounded-pill fw-bold add-btn">
+                        <i class="bi bi-plus-circle me-2"></i> Plant the Crop!
+                    </button>
+                    <button type="button" class="col btn btn-danger btn-lg w-100 rounded-pill fw-bold abort-btn" @onclick='() => NavigationManager.NavigateTo($"/gardens/{GardenId}")'>
+                        <i class="bi bi-plus-circle me-2"></i> Abort and Return
                     </button>
                 </div>
             </EditForm>

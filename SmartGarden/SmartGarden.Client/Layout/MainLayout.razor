@@ -11,7 +11,7 @@
             </button>
         </div>
 
-        <div class="header-center">
+        <div class="header-center" @onclick='() => Navigation.NavigateTo("/")'>
             <h1 class="app-title">SmartGarden</h1>
         </div>
 
@@ -43,4 +43,5 @@
 
         Navigation.NavigateTo("/login");
     }
+
 }

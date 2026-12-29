@@ -2,6 +2,8 @@
 @attribute [Authorize]
 @inject HttpClient Http
 @inject NavigationManager NavigationManager
+@inject ILogger<NewPlantProfile> Logger
+@using System.Text.Json
 
 <div class="profile-wrapper fade-in">
     <div class="card shadow-lg border-0 profile-card">
@@ -13,6 +15,10 @@
         </div>
 
         <div class="card-body p-5">
+            @if (errorMessage is not null)
+            {
+                <div class="alert alert-danger" role="alert">@errorMessage</div>
+            }
             <EditForm Model="@newPlantProfile" OnValidSubmit="HandleValidSubmit">
                 <DataAnnotationsValidator />
 
@@ -122,37 +128,53 @@
 </div>
 
 @code {
+    [SupplyParameterFromQuery(Name = "gardenId")]
+    public int? GardenId { get; set; }
+
     public CreatePlantProfileDTO newPlantProfile = new();
     public ICollection<String>? avaliableSpecies;
 
     private bool isDropdownOpen = false;
     private bool isSubmitting = false;
+    private string? errorMessage;
 
     protected override async Task OnInitializedAsync()
     {
-        avaliableSpecies = await Http.GetFromJsonAsync<List<String>>("api/plantprofiles/species");
+        try
+        {
+            avaliableSpecies = await Http.GetFromJsonAsync<List<String>>("api/plantprofiles/species")
+                ?? throw new JsonException("The species response was empty.");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException)
+        {
+            Logger.LogWarning(ex, "Unable to load plant species.");
+            errorMessage = "Unable to load plant species. Please refresh the page and try again.";
+        }
     }
 
     public async Task HandleValidSubmit()
     {
         if (isSubmitting) return;
         isSubmitting = true;
+        errorMessage = null;
 
         try
         {
-            var response = await Http.PostAsJsonAsync("api/plantprofiles", newPlantProfile);
+            using var response = await Http.PostAsJsonAsync("api/plantprofiles", newPlantProfile);
             if (response.IsSuccessStatusCode)
             {
-                NavigationManager.NavigateTo("/plant-profiles");
+                NavigationManager.NavigateTo(GardenId is > 0 ? $"/gardens/{GardenId}/add-plant" : "/gardens");
             }
             else
             {
-                Console.WriteLine("Błąd podczas zapisywania profilu.");
+                Logger.LogWarning("Unable to save the plant profile. Server returned HTTP {StatusCode}.", (int)response.StatusCode);
+                errorMessage = "Unable to save the plant profile. Please check the entered information and try again.";
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
-            Console.WriteLine($"Wyjątek: {ex.Message}");
+            Logger.LogWarning(ex, "Unable to save the plant profile.");
+            errorMessage = "Unable to reach the server. Please try again.";
         }
         finally
         {

@@ -6,7 +6,7 @@ namespace SmartGarden.Shared.DTOs
     {
         [Required]
         [RegularExpression(@"^(?!\s*$).+", ErrorMessage = "Plant name cannot consist only of white spaces.")]
-        [StringLength(100, MinimumLength = 3, ErrorMessage = "Name must be between 3 and 50 characters.")]
+        [StringLength(100, MinimumLength = 3, ErrorMessage = "Name must be between 3 and 100 characters.")]
         public string Name { get; set; } = string.Empty;
 
         [Required]
@@ -16,9 +16,12 @@ namespace SmartGarden.Shared.DTOs
         [RegularExpression(@"^(?!\s*$).+", ErrorMessage = "Description cannot consist only of white spaces.")]
         public string? Description { get; set; }
 
+        [Required]
         [Range(1, 100, ErrorMessage = "Watering frequency must be a positive integer between 1 and 100.")]
         public int? WateringFrequencyDays { get; set; }
 
+        [Required]
+        [Range(1, int.MaxValue, ErrorMessage = "Time to harvest must be a positive integer.")]
         public int? DaysToHarvest { get; set; }
 
     }

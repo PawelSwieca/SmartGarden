@@ -60,26 +60,7 @@
                 {
                     <div class="card shadow-sm border-0 h-100">
                         <div class="card-body p-2">
-                            <SfChart Title="3-Day Forecast">
-                                <ChartPrimaryXAxis ValueType="Syncfusion.Blazor.Charts.ValueType.DateTime" Format="dd MMM HH:mm"></ChartPrimaryXAxis>
-                                <ChartPrimaryYAxis Title="Temperature (°C)"></ChartPrimaryYAxis>
-
-                                <ChartAxes>
-                                    <ChartAxis Name="PrecipitationAxis" OpposedPosition="true" Title="Precipitation (mm)"></ChartAxis>
-                                </ChartAxes>
-
-                                <ChartSeriesCollection>
-                                    <ChartSeries DataSource="@ForecastData" XName="Time" YName="Precipitation"
-                                                 Type="ChartSeriesType.Column" YAxisName="PrecipitationAxis" Fill="#87CEEB" Name="Rain">
-                                    </ChartSeries>
-
-                                    <ChartSeries DataSource="@ForecastData" XName="Time" YName="Temperature"
-                                                 Type="ChartSeriesType.Spline" Fill="#FF8C00" Name="Temperature" Width="3">
-                                    </ChartSeries>
-                                </ChartSeriesCollection>
-
-                                <ChartTooltipSettings Enable="true"></ChartTooltipSettings>
-                            </SfChart>
+                            <iframe class="weather-chart" src="@($"/weather-chart/{Id}")" title="3-Day Forecast"></iframe>
                         </div>
                     </div>
                 }
@@ -261,8 +242,6 @@
 
     private WeatherData? weatherData;
 
-    public List<ChartPoint> ForecastData { get; set; } = new();
-
     public List<PlantCropDTO> Plants { get; set; } = new();
 
     private UpdateGardenNameDTO updateNameDto = new();
@@ -280,20 +259,6 @@
             using var cleanClient = new HttpClient(); // Tworzymy jednorazowego, czystego klienta
             weatherData = await cleanClient.GetFromJsonAsync<WeatherData>(WeatherUrl);
 
-            if (weatherData != null && weatherData.hourly.time.Any())
-            {
-                ForecastData = new List<ChartPoint>();
-                for (int i = 0; i < weatherData.hourly.time.Count; i++)
-                {
-                    ForecastData.Add(new ChartPoint
-                    {
-                        Time = weatherData.hourly.time[i], 
-                        Temperature = weatherData.hourly.temperature_2m[i],
-                        Precipitation = weatherData.hourly.precipitation[i]
-                    });
-                }
-            }
-            
             Plants = await Http.GetFromJsonAsync<List<PlantCropDTO>>($"api/plants/garden/{Id}");
             
         }
@@ -458,10 +423,4 @@
         NavigationManager.NavigateTo($"/gardens/{Id}/add-plant");
     }
 
-    public class ChartPoint
-    {
-        public DateTime Time { get; set; }
-        public double Temperature { get; set; }
-        public double Precipitation { get; set; }
-    }
 }

@@ -1,6 +1,8 @@
-/* CSS for NewPlant component */
-
 .add-plant-wrapper {
+    --button-add: linear-gradient(135deg, #2e7d32 0%, #4caf50 100%);
+    --button-abort: linear-gradient(135deg, #b71c1c 0%, #ef5350 100%);
+    --add-box-shadow: 0 10px 20px rgba(76, 175, 80, 0.3);
+    --abort-box-shadow: 0 10px 20px rgba(183, 28, 28, 0.3);
     padding: 3rem 1rem;
     min-height: 80vh;
     padding: 3rem; 
@@ -39,13 +41,16 @@
     }
 }
 
-/* --- CUSTOM DROPDOWN (ul/li) --- */
 .custom-dropdown-wrapper {
     position: relative;
     width: 100%;
 }
 
-/* G³ówny przycisk udaj¹cy selecta */
+.profile-help {
+    display: block;
+    margin-top: 0.75rem;
+}
+
 .dropdown-display {
     display: flex;
     align-items: center;
@@ -189,20 +194,33 @@
     }
 
 
-.add-btn {
+.add-btn,
+.abort-btn {
     padding: 1rem 2rem;
     font-size: 1.25rem;
     letter-spacing: 0.5px;
-    background: linear-gradient(135deg, #2e7d32 0%, #4caf50 100%);
     border: none;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
+    margin: 0.5rem;
 }
 
-    .add-btn:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 10px 20px rgba(76, 175, 80, 0.3);
+.add-btn:hover,
+.abort-btn:hover {
+    transform: translateY(-3px);
+}
+
+.add-btn {
+    background: var(--button-add);
+}
+
+   .add-btn:hover {
+        box-shadow: var(--add-box-shadow);
     }
 
-    .add-btn:active {
-        transform: translateY(0);
+.abort-btn {
+    background: var(--button-abort);
+}
+
+    .abort-btn:hover {
+        box-shadow: var(--abort-box-shadow);
     }

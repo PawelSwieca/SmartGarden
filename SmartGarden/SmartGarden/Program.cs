@@ -5,8 +5,16 @@ using SmartGarden.Cookie;
 using SmartGarden.Data;
 using SmartGarden.Repositories;
 using Syncfusion.Blazor;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var syncfusionKey = builder.Configuration["Syncfusion:LicenseKey"];
+if (string.IsNullOrWhiteSpace(syncfusionKey))
+{
+    throw new InvalidOperationException("The Syncfusion:LicenseKey configuration is missing.");
+}
+Syncfusion.Licensing.SyncfusionLicenseProvider.RegisterLicense(syncfusionKey);
 
 builder.Services.AddControllers();
 builder.Services.AddSyncfusionBlazor();
@@ -31,6 +39,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
+    .AddInteractiveServerComponents()
     .AddInteractiveWebAssemblyComponents(); 
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -84,8 +93,32 @@ app.UseAuthorization();
 
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
+    .AddInteractiveServerRenderMode()
     .AddInteractiveWebAssemblyRenderMode()
     .AddAdditionalAssemblies(typeof(SmartGarden.Client._Imports).Assembly);
+
+app.MapGet("/weather-chart/{id:int}", async Task<IResult> (int id, HttpContext context, IGardenRepository gardens) =>
+{
+    var userName = context.User.Identity?.Name;
+    if (string.IsNullOrEmpty(userName))
+    {
+        return Results.Unauthorized();
+    }
+
+    var garden = (await gardens.GetGardensByUserNameAsync(userName)).FirstOrDefault(g => g.Id == id);
+    if (garden is null)
+    {
+        return Results.NotFound();
+    }
+
+    context.Response.Headers.CacheControl = "no-store";
+    context.Response.Headers.XFrameOptions = "SAMEORIGIN";
+    return new RazorComponentResult<SmartGarden.Components.WeatherChartHost>(new
+    {
+        garden.Latitude,
+        garden.Longitude
+    });
+}).RequireAuthorization();
 
 app.MapControllers();
 

@@ -1,4 +1,10 @@
 /* CSS for UserGarden component */
+.weather-chart {
+    border: 0;
+    width: 100%;
+    height: 450px;
+}
+
 .map-window {
     pointer-events: none;
     border-radius: 8px;

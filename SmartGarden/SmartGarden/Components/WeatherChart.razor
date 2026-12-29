@@ -1,0 +1,80 @@
+@using System.Globalization
+@using System.Text.Json
+@using SmartGarden.Shared.DTOs
+@using Syncfusion.Blazor.Charts
+@inject IHttpClientFactory HttpClientFactory
+@inject ILogger<WeatherChart> Logger
+
+@if (error)
+{
+    <p role="alert">Unable to load the weather forecast.</p>
+}
+else if (forecast is null)
+{
+    <p>Loading forecast...</p>
+}
+else
+{
+    <SfChart Title="3-Day Forecast" Height="430px">
+        <ChartPrimaryXAxis ValueType="Syncfusion.Blazor.Charts.ValueType.DateTime" Format="dd MMM HH:mm"></ChartPrimaryXAxis>
+        <ChartPrimaryYAxis Title="Temperature (°C)"></ChartPrimaryYAxis>
+        <ChartAxes>
+            <ChartAxis Name="PrecipitationAxis" OpposedPosition="true" Title="Precipitation (mm)"></ChartAxis>
+        </ChartAxes>
+        <ChartSeriesCollection>
+            <ChartSeries DataSource="@forecast" XName="Time" YName="Precipitation"
+                         Type="ChartSeriesType.Column" YAxisName="PrecipitationAxis" Fill="#87CEEB" Name="Rain"></ChartSeries>
+            <ChartSeries DataSource="@forecast" XName="Time" YName="Temperature"
+                         Type="ChartSeriesType.Spline" Fill="#FF8C00" Name="Temperature" Width="3"></ChartSeries>
+        </ChartSeriesCollection>
+        <ChartTooltipSettings Enable="true"></ChartTooltipSettings>
+    </SfChart>
+}
+
+@code {
+    [Parameter] public double Latitude { get; set; }
+    [Parameter] public double Longitude { get; set; }
+
+    private List<ChartPoint>? forecast;
+    private bool error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var latitude = Latitude.ToString(CultureInfo.InvariantCulture);
+        var longitude = Longitude.ToString(CultureInfo.InvariantCulture);
+        var url = $"https://api.open-meteo.com/v1/forecast?latitude={latitude}&longitude={longitude}&hourly=temperature_2m,precipitation&forecast_days=3";
+
+        try
+        {
+            using var client = HttpClientFactory.CreateClient();
+            var weather = await client.GetFromJsonAsync<WeatherData>(url);
+            var hourly = weather?.hourly;
+            if (hourly?.time is null || hourly.temperature_2m is null || hourly.precipitation is null ||
+                hourly.time.Count != hourly.temperature_2m.Count || hourly.time.Count != hourly.precipitation.Count)
+            {
+                Logger.LogWarning("The weather service returned an invalid hourly forecast.");
+                error = true;
+                return;
+            }
+
+            forecast = hourly.time.Select((time, index) => new ChartPoint
+            {
+                Time = time,
+                Temperature = hourly.temperature_2m[index],
+                Precipitation = hourly.precipitation[index]
+            }).ToList();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException)
+        {
+            Logger.LogWarning(ex, "Unable to load the weather forecast.");
+            error = true;
+        }
+    }
+
+    public class ChartPoint
+    {
+        public DateTime Time { get; set; }
+        public double Temperature { get; set; }
+        public double Precipitation { get; set; }
+    }
+}

@@ -1,8 +1,8 @@
 ﻿@page "/login"
 @inject HttpClient Http
 @inject NavigationManager Navigation
-@inject IJSRuntime JS
 @inject AuthenticationStateProvider AuthStateProvider
+@inject ILogger<Login> Logger
 @layout AuthLayout
 
 <PageTitle>Login</PageTitle>
@@ -33,61 +33,80 @@
         <button class="login-option">Forgot Password?</button>
         <button class="login-option" @onclick="NavigateToSignup">No account? Sign up!</button>
     </div>
-    <button id="login-button" @onclick="HandleLogin">Login!</button>
+    <button id="login-button" @onclick="HandleLogin" disabled="@isLoading">@(isLoading ? "Logging in..." : "Login!")</button>
 
-    @if(isLoading){
-    <div class="text-center mt-5">
+    @if (isLoading)
+    {
+        <div class="text-center mt-3">
             <div class="spinner-border text-light" role="status">
-            <span class="visually-hidden">Loading...</span>
+                <span class="visually-hidden">Logging in...</span>
+            </div>
         </div>
-    </div>
     }
 
-    <div id="result-message" style="color: @resultColor">@errorMessage</div>
+    @if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div id="result-message" class="login-error" role="alert" aria-live="polite">@errorMessage</div>
+    }
 </div>
 
 @code {
     private bool showPassword = false;
     private bool isLoading = false;
-    private string username = String.Empty, password = String.Empty;
-    private string resultColor = "green";
-    private string errorMessage = String.Empty;
-    void SwitchPasswordVisibility()
+    private string username = string.Empty;
+    private string password = string.Empty;
+    private string errorMessage = string.Empty;
+
+    private void SwitchPasswordVisibility()
     {
         showPassword = !showPassword;
     }
+
     private async Task HandleLogin()
     {
+        errorMessage = string.Empty;
+
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password))
+        {
+            errorMessage = "Enter both username and password.";
+            return;
+        }
+
         isLoading = true;
 
         try
         {
-            var loginData = new { Username = username.Trim(), Password = password.Trim() };
-            var response = await Http.PostAsJsonAsync("api/user/login", loginData);
+            var loginData = new { Username = username.Trim(), Password = password };
+            using var response = await Http.PostAsJsonAsync("api/user/login", loginData);
 
-            if (response.IsSuccessStatusCode)
+            if (!response.IsSuccessStatusCode)
             {
-                var customauthProvider = (CustomAuthenticationStateProvider)AuthStateProvider;
-                customauthProvider.NotifyAuthState();
+                errorMessage = response.StatusCode == System.Net.HttpStatusCode.Unauthorized
+                    ? "Invalid username or password. Please check your credentials and try again."
+                    : "Failed to log in. Please try again later.";
 
-                Navigation.NavigateTo("/");
+                Logger.LogWarning("Login attempt resulted in HTTP {StatusCode}.", (int)response.StatusCode);
+                return;
             }
-            else
-            {
-                var serverError = await response.Content.ReadAsStringAsync();
 
-                resultColor = "red";
-
-                errorMessage = !string.IsNullOrWhiteSpace(serverError)
-                    ? serverError.Split('.')[0]
-                    : "Wystąpił nieznany błąd logowania.";
-
-                throw new Exception(errorMessage);
-            }
+            var customauthProvider = (CustomAuthenticationStateProvider)AuthStateProvider;
+            customauthProvider.NotifyAuthState();
+            Navigation.NavigateTo("/");
+        }
+        catch (HttpRequestException ex)
+        {
+            Logger.LogWarning(ex, "Failed to connect to the login service.");
+            errorMessage = "Failed to connect to the server. Please check your internet connection and try again.";
+        }
+        catch (TaskCanceledException ex)
+        {
+            Logger.LogWarning(ex, "Login attempt timed out.");
+            errorMessage = "Login took too long. Please try again.";
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Błąd podczas logowania: {ex.Message}");
+            Logger.LogError(ex, "An unexpected error occurred during login.");
+            errorMessage = "An unexpected error occurred. Please try again later.";
         }
         finally
         {

@@ -66,14 +66,14 @@ namespace SmartGarden.Controllers
 
             await HttpContext.SignInAsync(token, new AuthenticationProperties { IsPersistent = true, ExpiresUtc = DateTimeOffset.Now.AddHours(1) });
 
-            return Ok(new { Message = "Zalogowano pomyślnie!", UserId = user.Id });
+            return Ok(new { Message = "Logged in successfully!", UserId = user.Id });
         }
 
         [HttpPost("logout")]
         public async Task<IActionResult> Logout()
         {
             await HttpContext.SignOutAsync();
-            return Ok(new { Message = "Wylogowano pomyślnie!" });
+            return Ok(new { Message = "Logged out successfully!" });
         }
 
         [HttpPost("register")]
@@ -83,14 +83,11 @@ namespace SmartGarden.Controllers
             if (existingUser != null)
             {
                 
-                return BadRequest("Użytkownik o podanej nazwie już istnieje.");
+                return BadRequest("A user with the given username already exists.");
             }
 
-            // Opcjonalnie: sprawdzenie czy email też jest zajęty, jeśli masz taką metodę w repozytorium
-            // var existingEmail = await _userRepository.GetUserByEmailAsync(request.Email);
-            // if (existingEmail != null) return BadRequest("Email jest już w użyciu.");
 
-            
+
             var passwordHash = _passwordHasher.HashPassword(null!, request.Password);
 
 
