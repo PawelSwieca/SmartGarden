@@ -17,7 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\SmartGarden.Shared\SmartGarden.Shared.csproj" />
+    <ProjectReference Include="..\SmartGarden.Shared\SmartGarden.Shared.csproj" />
   </ItemGroup>
 
 </Project>
